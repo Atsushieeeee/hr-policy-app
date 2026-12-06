@@ -67,25 +67,24 @@ const onGrant = async () => {
 </script>
 
 <template>
-  <v-container max-width="960">
-    <div class="d-flex align-center mb-4">
-      <h1 class="text-h6">管理者を追加</h1>
-      <v-spacer />
-      <v-btn variant="text" prepend-icon="mdi-arrow-left" to="/admin/list">一覧に戻る</v-btn>
+  <div class="admin-page">
+    <div class="d-flex align-center">
+      <h1 class="mr-auto">管理者を追加</h1>
+      <v-btn variant="text" to="/admin/list">
+        <v-icon icon="ui:arrow-left" size="16" start />
+        一覧に戻る
+      </v-btn>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
-    <v-alert v-if="noCandidates" type="info" variant="tonal" class="mb-4">
-      追加できるユーザーがいません。
-    </v-alert>
+    <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
+    <v-alert v-if="noCandidates" type="info" variant="tonal">追加できるユーザーがいません。</v-alert>
 
     <v-card>
       <v-card-text>
         <v-text-field
           v-model="keyword"
-          label="名前・メールアドレスで検索"
-          prepend-inner-icon="mdi-magnify"
-          density="comfortable"
+          placeholder="名前・メールアドレスで検索"
+          prepend-inner-icon="ui:search"
           hide-details
           clearable
         />
@@ -101,9 +100,10 @@ const onGrant = async () => {
         @update:items-per-page="itemsPerPage = $event"
       />
       <v-card-actions class="px-4 pb-4">
-        <span v-if="selected.length" class="text-medium-emphasis">{{ selected.length }}人を選択中</span>
+        <span v-if="selected.length" class="text-body-2 text-medium-emphasis">{{ selected.length }}人を選択中</span>
         <v-spacer />
         <v-btn
+          class="page-action"
           color="primary"
           variant="flat"
           :disabled="selected.length === 0 || granting"
@@ -114,20 +114,14 @@ const onGrant = async () => {
       </v-card-actions>
     </v-card>
 
-    <v-dialog v-model="confirming" max-width="440">
-      <v-card title="管理者にしますか？">
-        <v-card-text>
-          次の{{ selected.length }}人に、管理者権限を付与します。
-          <ul class="mt-2 ml-4">
-            <li v-for="name in selectedNames" :key="name">{{ name }}</li>
-          </ul>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="granting" @click="confirming = false">キャンセル</v-btn>
-          <v-btn color="primary" variant="flat" :loading="granting" @click="onGrant">管理者にする</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </v-container>
+    <CommonConfirmDialog
+      v-model="confirming"
+      title="管理者にしますか？"
+      :targets="selectedNames"
+      :text="`${selected.length}人に、管理者権限を付与します。`"
+      confirm-label="管理者にする"
+      :loading="granting"
+      @confirm="onGrant"
+    />
+  </div>
 </template>

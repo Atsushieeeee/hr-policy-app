@@ -23,7 +23,6 @@ const headers = [
   { title: 'IPアドレス', key: 'ip', sortable: false },
 ]
 
-const formatDate = (iso: string) => new Date(iso).toLocaleString('ja-JP')
 
 const LOGIN_FAILURE_REASONS: Record<string, string> = {
   invalid_credentials: 'パスワード違い',
@@ -103,18 +102,21 @@ const formatDetail = ({ action, detail: d }: AuditLog): string => {
     :items="items"
     :items-length="total"
     :loading="loading"
-    :items-per-page-options="[10, 20, 50, 100]"
     item-value="id"
-    items-per-page-text="1ページの件数"
-    page-text="{0}〜{1}件（全{2}件）"
-    loading-text="読み込み中..."
-    no-data-text="記録はありません"
     show-expand
     @update:page="emit('update:page', $event)"
     @update:items-per-page="emit('update:itemsPerPage', $event)"
   >
+    <template #bottom>
+      <CommonTableFooter :page :items-per-page :total unit="件" @update:page="emit('update:page', $event)" />
+    </template>
+    <template #loading><CommonLoadingBars /></template>
+    <template #no-data><CommonEmptyState title="記録はありません" /></template>
+    <template #[`item.action_label`]="{ item }">
+      <span class="text-no-wrap">{{ item.action_label }}</span>
+    </template>
     <template #[`item.created_at`]="{ item }">
-      <span class="text-no-wrap">{{ formatDate(item.created_at) }}</span>
+      <span class="text-no-wrap">{{ formatDateTime(item.created_at) }}</span>
     </template>
     <template #[`item.actor_email`]="{ item }">
       <template v-if="item.actor_name">
@@ -132,27 +134,61 @@ const formatDetail = ({ action, detail: d }: AuditLog): string => {
     <template #[`item.data-table-expand`]="{ item, internalItem, isExpanded, toggleExpand }">
       <v-btn
         v-if="detailRows(item).length"
-        :icon="isExpanded(internalItem) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+        icon
         :aria-label="isExpanded(internalItem) ? '閉じる' : '内容を開く'"
         variant="text"
-        size="small"
+        size="32"
         @click="toggleExpand(internalItem)"
-      />
+      >
+        <v-icon :icon="isExpanded(internalItem) ? 'ui:chevron-up' : 'ui:chevron-down'" size="18" />
+      </v-btn>
     </template>
     <template #expanded-row="{ columns, item }">
-      <tr>
-        <td :colspan="columns.length" class="py-3">
-          <v-table density="compact" class="bg-transparent">
-            <tbody>
-              <tr v-for="row in detailRows(item)" :key="row.label">
-                <th class="text-medium-emphasis text-no-wrap" style="width: 200px">{{ row.label }}</th>
-                <td>{{ row.value }}</td>
-              </tr>
-            </tbody>
-          </v-table>
+      <tr class="expanded">
+        <td :colspan="columns.length">
+          <dl class="detail">
+            <template v-for="row in detailRows(item)" :key="row.label">
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </template>
+          </dl>
         </td>
       </tr>
     </template>
     <template #[`item.ip`]="{ item }">{{ item.ip ?? '—' }}</template>
   </v-data-table-server>
 </template>
+
+<style scoped>
+.expanded > td {
+  padding-top: 0 !important;
+  background: #fcfcfd;
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  margin: 0;
+  padding: 4px 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.detail dt,
+.detail dd {
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.detail dt {
+  color: #667085;
+}
+
+.detail dt:nth-last-of-type(1),
+.detail dd:nth-last-of-type(1) {
+  border-bottom: 0;
+}
+</style>

@@ -30,7 +30,6 @@ const headers = [
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
 ]
 
-const formatDate = (iso: string) => new Date(iso).toLocaleString('ja-JP')
 
 // 登録のダイアログ。質問と回答は、候補の内容を最初から入れておく
 const dialog = ref(false)
@@ -63,14 +62,13 @@ const save = async ({ question, answer }: { question: string; answer: string }) 
 </script>
 
 <template>
-  <div>
-    <div class="d-flex align-center mb-2">
-      <span class="text-body-2 text-medium-emphasis">よく聞かれている質問です。回答のあるものだけを表示します。</span>
-      <v-spacer />
-      <v-switch v-model="includeRegistered" label="登録済みも表示" density="compact" hide-details color="primary" />
+  <div class="d-flex flex-column ga-5">
+    <div class="d-flex align-center flex-wrap ga-3">
+      <span class="text-body-2 text-medium-emphasis mr-auto">よく聞かれている質問です。回答のあるものだけを表示します。</span>
+      <v-checkbox v-model="includeRegistered" label="登録済みも表示" density="compact" hide-details color="primary" />
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
+    <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
 
     <v-card>
       <v-data-table-server
@@ -80,24 +78,26 @@ const save = async ({ question, answer }: { question: string; answer: string }) 
         :items="items"
         :items-length="total"
         :loading="loading"
-        :items-per-page-options="[10, 20, 50, 100]"
         item-value="source_message_id"
-        items-per-page-text="1ページの件数"
-        page-text="{0}〜{1}件（全{2}件）"
-        loading-text="読み込み中..."
-        no-data-text="FAQにできる質問は、まだありません"
         @update:page="page = $event"
         @update:items-per-page="itemsPerPage = $event"
       >
-        <template #[`item.question`]="{ item }">
-          <span class="d-inline-block text-truncate" style="max-width: 420px">{{ item.question }}</span>
+        <template #bottom>
+          <CommonTableFooter :page :items-per-page="itemsPerPage" :total unit="件" @update:page="page = $event" />
+        </template>
+        <template #loading><CommonLoadingBars /></template>
+        <template #no-data>
+          <CommonEmptyState
+            title="FAQにできる質問は、まだありません"
+            text="従業員がチャットで質問して、回答が得られると、ここに候補として出ます。"
+          />
         </template>
         <template #[`item.last_asked_at`]="{ item }">
-          <span class="text-no-wrap">{{ formatDate(item.last_asked_at) }}</span>
+          <span class="text-no-wrap">{{ formatDateTime(item.last_asked_at) }}</span>
         </template>
         <template #[`item.actions`]="{ item }">
-          <v-chip v-if="item.registered" size="small" color="success" variant="tonal">登録済み</v-chip>
-          <v-btn v-else size="small" color="primary" variant="outlined" @click="openDialog(item)">FAQに登録</v-btn>
+          <CommonStatusLabel v-if="item.registered" label="登録済み" color="success" />
+          <v-btn v-else class="row-action" color="primary" variant="outlined" @click="openDialog(item)">FAQに登録</v-btn>
         </template>
       </v-data-table-server>
     </v-card>
