@@ -4,9 +4,6 @@ import type { ChatSource } from './useChat'
 export type PublicFaq = {
   id: number
   question: string
-}
-
-export type PublicFaqDetail = PublicFaq & {
   answer: string
   sources: ChatSource[]
 }
@@ -32,7 +29,7 @@ export const usePublicFaqs = () => {
   }
 
   // 詳細を開くと、サーバー側で表示回数が増える。失敗は、呼び出し側で扱う
-  const fetchDetail = (id: number) => request<PublicFaqDetail>(`/faqs/${id}`)
+  const fetchDetail = (id: number) => request<PublicFaq>(`/faqs/${id}`)
 
   return { items, loading, error, load, fetchDetail }
 }

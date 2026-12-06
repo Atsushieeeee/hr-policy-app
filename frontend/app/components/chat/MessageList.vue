@@ -25,7 +25,7 @@ onMounted(scrollToBottom)
     <div class="message-list__inner">
       <template v-for="m in messages" :key="m.key">
         <div v-if="m.role === 'user'" class="d-flex justify-end">
-          <v-sheet color="primary" rounded="lg" class="user-message pa-3 text-pre-wrap">{{ m.content }}</v-sheet>
+          <div class="user-message">{{ m.content }}</div>
         </div>
         <ChatAnswerBubble v-else :message="m" @open-source="emit('open-source', $event)" />
       </template>
@@ -53,13 +53,20 @@ onMounted(scrollToBottom)
 .message-list__inner {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   max-width: 760px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 0 16px 16px;
 }
 
 .user-message {
   max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 14px 14px 4px 14px;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
 }
 </style>
