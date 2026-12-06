@@ -30,28 +30,69 @@ const onKeydown = (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="d-flex align-start ga-2">
-    <v-textarea
-      v-model="question"
-      label="質問を入力してください"
-      variant="outlined"
-      rows="1"
-      max-rows="6"
-      auto-grow
-      counter
-      hide-details="auto"
-      :maxlength="MAX_LENGTH"
-      :disabled="disabled"
-      @keydown="onKeydown"
-    />
-    <v-btn
-      color="primary"
-      icon="mdi-send"
-      class="mt-1"
-      aria-label="送信"
-      :disabled="!canSend"
-      :loading="sending"
-      @click="send"
-    />
+  <div>
+    <div class="input" :class="{ 'input--disabled': disabled }">
+      <textarea
+        v-model="question"
+        class="input__field"
+        rows="1"
+        placeholder="質問を入力してください"
+        aria-label="質問"
+        :maxlength="MAX_LENGTH"
+        :disabled="disabled"
+        @keydown="onKeydown"
+      />
+      <v-btn
+        color="primary"
+        icon
+        size="40"
+        rounded="lg"
+        aria-label="送信"
+        :disabled="!canSend"
+        :loading="sending"
+        @click="send"
+      >
+        <v-icon icon="ui:arrow-up" size="18" />
+      </v-btn>
+    </div>
+    <p class="input__hint">Enterで送信、Shift+Enterで改行</p>
   </div>
 </template>
+
+<style scoped>
+.input {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid #d0d5dd;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.input:focus-within {
+  border-color: rgb(var(--v-theme-primary));
+}
+
+.input__field {
+  flex: 1;
+  max-height: 160px;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.7;
+  field-sizing: content;
+}
+
+.input__hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: #98a2b3;
+}
+</style>

@@ -17,8 +17,6 @@ const reload = () => load(status.value)
 onMounted(reload)
 watch(status, reload)
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ja-JP')
-
 // 操作の失敗は、画面の下に通知する
 const run = async (action: () => Promise<unknown>, success?: string) => {
   try {
@@ -110,31 +108,27 @@ const confirmPublishAll = async () => {
 </script>
 
 <template>
-  <div>
-    <v-alert v-if="needsReviewCount" type="warning" variant="tonal" class="mb-4">
-      規程が置き換えられたため、{{ needsReviewCount }}件のFAQが要確認です。内容を確認して、公開に戻してください。
-      <div class="mt-2">
-        <v-btn variant="outlined" size="small" @click="publishAllOpen = true">要確認をすべて公開に戻す</v-btn>
-      </div>
-    </v-alert>
-
-    <div class="d-flex align-center mb-2">
-      <v-btn-toggle v-model="status" mandatory density="compact" color="primary" variant="outlined" divided>
-        <v-btn v-for="filter in STATUS_FILTERS" :key="filter.title" :value="filter.value" size="small">
-          {{ filter.title }}
-        </v-btn>
-      </v-btn-toggle>
+  <div class="d-flex flex-column ga-5">
+    <div v-if="needsReviewCount" role="status" class="banner">
+      <span>規程が置き換えられたため、{{ needsReviewCount }}件のFAQが要確認です。内容を確認して、公開に戻してください。</span>
+      <v-btn class="banner__action" variant="outlined" @click="publishAllOpen = true">要確認をすべて公開に戻す</v-btn>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
+    <v-btn-toggle v-model="status" mandatory divided class="filter">
+      <v-btn v-for="filter in STATUS_FILTERS" :key="filter.title" :value="filter.value">
+        {{ filter.title }}
+      </v-btn>
+    </v-btn-toggle>
+
+    <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
 
     <v-card>
-      <v-progress-linear v-if="loading" indeterminate />
       <v-table>
         <thead>
           <tr>
             <th>質問</th>
             <th>状態</th>
+            <th>公開</th>
             <th class="text-end">表示回数</th>
             <th>更新日</th>
             <th class="text-end">操作</th>
@@ -142,47 +136,59 @@ const confirmPublishAll = async () => {
         </thead>
         <tbody>
           <tr v-for="(faq, index) in items" :key="faq.id">
+            <td>{{ faq.question }}</td>
             <td>
-              <span class="d-inline-block text-truncate" style="max-width: 380px">{{ faq.question }}</span>
+              <CommonStatusLabel :label="faq.status_label" :color="STATUS_COLORS[faq.status]" />
             </td>
             <td>
-              <v-chip size="small" variant="tonal" :color="STATUS_COLORS[faq.status]">{{ faq.status_label }}</v-chip>
+              <CommonToggleSwitch
+                :model-value="faq.status === 'published'"
+                :label="faq.status === 'published' ? '非公開にする' : '公開する'"
+                @update:model-value="togglePublish(faq)"
+              />
             </td>
             <td class="text-end">{{ faq.view_count }}</td>
             <td class="text-no-wrap">{{ formatDate(faq.updated_at) }}</td>
             <td class="text-end text-no-wrap">
               <v-btn
-                icon="mdi-arrow-up"
-                size="small"
+                icon
+                size="32"
                 variant="text"
                 aria-label="上へ"
                 :disabled="!canReorder || index === 0"
                 @click="move(index, -1)"
-              />
+              >
+                <v-icon icon="ui:arrow-up" size="18" />
+                <v-tooltip activator="parent" text="上へ" />
+              </v-btn>
               <v-btn
-                icon="mdi-arrow-down"
-                size="small"
+                icon
+                size="32"
                 variant="text"
                 aria-label="下へ"
                 :disabled="!canReorder || index === items.length - 1"
                 @click="move(index, 1)"
-              />
-              <v-btn size="small" variant="outlined" class="mx-1" @click="togglePublish(faq)">
-                {{ faq.status === 'published' ? '非公開にする' : '公開する' }}
+              >
+                <v-icon icon="ui:arrow-down" size="18" />
+                <v-tooltip activator="parent" text="下へ" />
               </v-btn>
-              <v-btn icon="mdi-pencil-outline" size="small" variant="text" aria-label="編集" @click="openEdit(faq)" />
-              <v-btn
-                icon="mdi-delete-outline"
-                size="small"
-                variant="text"
-                color="error"
-                aria-label="削除"
-                @click="deleting = faq"
-              />
+              <v-btn icon size="32" variant="text" aria-label="編集" @click="openEdit(faq)">
+                <v-icon icon="ui:pencil" size="18" />
+                <v-tooltip activator="parent" text="編集" />
+              </v-btn>
+              <v-btn icon size="32" variant="text" color="error" aria-label="削除" @click="deleting = faq">
+                <v-icon icon="ui:trash" size="18" />
+                <v-tooltip activator="parent" text="削除" />
+              </v-btn>
             </td>
           </tr>
-          <tr v-if="!items.length && !loading">
-            <td colspan="5" class="text-center text-medium-emphasis py-6">FAQはありません</td>
+          <tr v-if="loading && !items.length">
+            <td colspan="6"><CommonLoadingBars /></td>
+          </tr>
+          <tr v-else-if="!items.length">
+            <td colspan="6">
+              <CommonEmptyState title="FAQはありません" text="「FAQ候補」から、よく聞かれる質問を登録できます。" />
+            </td>
           </tr>
         </tbody>
       </v-table>
@@ -200,28 +206,71 @@ const confirmPublishAll = async () => {
       @save="save"
     />
 
-    <v-dialog v-model="deleteOpen" max-width="440">
-      <v-card title="FAQを削除しますか？">
-        <v-card-text>「{{ deleting?.question }}」を削除します。この操作は元に戻せません。</v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="deleting = null">キャンセル</v-btn>
-          <v-btn color="error" variant="flat" @click="confirmDelete">削除する</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CommonConfirmDialog
+      v-model="deleteOpen"
+      title="FAQを削除しますか？"
+      :targets="deleting ? [deleting.question] : []"
+      text="削除すると、元に戻せません。公開中の場合は、従業員の画面からも消えます。"
+      confirm-label="削除する"
+      confirm-color="error"
+      @confirm="confirmDelete"
+    />
 
-    <v-dialog v-model="publishAllOpen" max-width="440">
-      <v-card title="要確認のFAQを公開に戻しますか？">
-        <v-card-text>
-          要確認のFAQを、すべて公開に戻します。規程の改定に合わせて、内容を確認したことを前提にします。
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="publishAllOpen = false">キャンセル</v-btn>
-          <v-btn color="primary" variant="flat" @click="confirmPublishAll">公開に戻す</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CommonConfirmDialog
+      v-model="publishAllOpen"
+      title="要確認のFAQを公開に戻しますか？"
+      text="要確認のFAQを、すべて公開に戻します。規程の改定に合わせて、内容を確認したことを前提にします。"
+      confirm-label="公開に戻す"
+      @confirm="confirmPublishAll"
+    />
   </div>
 </template>
+
+<style scoped>
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #fec84b;
+  border-radius: 10px;
+  background: #fffaeb;
+  color: #7a2e0e;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.banner__action {
+  height: 36px !important;
+  border-color: #f79009;
+  background: #fff;
+  color: #b54708;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 状態で絞り込む、つながったボタン */
+.filter {
+  align-self: flex-start;
+  height: 36px !important;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.filter .v-btn {
+  height: 34px !important;
+  padding: 0 16px;
+  border-radius: 0 !important;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.filter .v-btn--active {
+  background: rgba(var(--v-theme-primary), 0.08);
+  color: rgb(var(--v-theme-primary));
+  font-weight: 500;
+}
+</style>

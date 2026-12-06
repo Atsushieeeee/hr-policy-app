@@ -24,7 +24,9 @@ const src = computed(() => (props.url && props.source?.page ? `${props.url}#page
         <span class="flex-grow-1">
           {{ source?.article }}<template v-if="source?.page">（p.{{ source.page }}）</template>
         </span>
-        <v-btn icon="mdi-close" variant="text" aria-label="閉じる" @click="open = false" />
+        <v-btn icon size="36" variant="text" aria-label="閉じる" @click="open = false">
+          <v-icon icon="ui:close" size="20" />
+        </v-btn>
       </v-card-title>
 
       <v-card-text class="pa-0">

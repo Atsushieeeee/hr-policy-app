@@ -28,7 +28,6 @@ const headers = [
   { title: '登録日', key: 'created_at', sortable: false },
 ]
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ja-JP')
 </script>
 
 <template>
@@ -40,17 +39,17 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString('ja-JP')
     :items="items"
     :items-length="total"
     :loading="loading"
-    :items-per-page-options="[10, 20, 50]"
     :item-selectable="(item: AdminUser) => !disabledIds?.includes(item.id)"
     item-value="id"
-    items-per-page-text="1ページの件数"
-    page-text="{0}〜{1}人（全{2}人）"
-    loading-text="読み込み中..."
-    no-data-text="該当するユーザーがいません"
     show-select
     @update:page="emit('update:page', $event)"
     @update:items-per-page="emit('update:itemsPerPage', $event)"
   >
+    <template #bottom>
+      <CommonTableFooter :page :items-per-page :total unit="人" @update:page="emit('update:page', $event)" />
+    </template>
+    <template #loading><CommonLoadingBars /></template>
+    <template #no-data><CommonEmptyState title="該当するユーザーがいません" /></template>
     <template #[`item.name`]="{ item }">
       {{ item.name }}
       <v-chip v-if="item.id === markedId" size="x-small" class="ml-2">あなた</v-chip>

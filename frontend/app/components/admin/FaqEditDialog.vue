@@ -52,43 +52,42 @@ onBeforeUnmount(policyFile.release)
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="720" :fullscreen="smAndDown" scrollable persistent>
+  <v-dialog v-model="open" max-width="640" :fullscreen="smAndDown" scrollable persistent>
     <v-card>
       <v-card-title>{{ title }}</v-card-title>
 
-      <v-card-text>
-        <v-alert type="warning" variant="tonal" density="compact" class="mb-4">
-          AIの回答は、誤りを含むことがあります。規程の原文を確認してから、公開してください。
-        </v-alert>
-
-        <v-textarea
-          v-model="question"
-          label="質問"
-          rows="2"
-          auto-grow
-          variant="outlined"
-          :counter="MAX_QUESTION_LENGTH"
-          :disabled="saving"
-        />
-        <v-textarea v-model="answer" label="回答" rows="6" auto-grow variant="outlined" :disabled="saving" />
-
-        <div v-if="sources.length" class="mb-2">
-          <div class="text-caption text-medium-emphasis mb-1">根拠（押すと、規程のPDFを開きます）</div>
-          <div class="d-flex flex-wrap ga-2">
-            <v-chip
-              v-for="(source, i) in sources"
-              :key="i"
-              prepend-icon="mdi-file-document-outline"
-              variant="outlined"
-              size="small"
-              @click="openSource(source)"
-            >
-              {{ source.article }}<template v-if="source.page">（p.{{ source.page }}）</template>
-            </v-chip>
-          </div>
+      <v-card-text class="d-flex flex-column ga-4">
+        <div role="note" class="note">
+          <v-icon icon="ui:warning" size="18" color="#B54708" />
+          <span>AIの回答は、誤りを含むことがあります。規程の原文を確認してから、公開してください。</span>
         </div>
 
-        <v-alert v-if="error" type="error" variant="tonal" class="mt-3">{{ error }}</v-alert>
+        <div class="d-flex flex-column ga-1">
+          <label class="field-label" for="faq-question">質問</label>
+          <v-textarea
+            id="faq-question"
+            v-model="question"
+            rows="2"
+            auto-grow
+            hide-details
+            :disabled="saving"
+          />
+          <span class="field-count">{{ question.length }} / {{ MAX_QUESTION_LENGTH }}</span>
+        </div>
+        <div class="d-flex flex-column ga-1">
+          <label class="field-label" for="faq-answer">回答</label>
+          <v-textarea id="faq-answer" v-model="answer" rows="5" auto-grow hide-details :disabled="saving" />
+        </div>
+
+        <div v-if="sources.length" class="d-flex align-center flex-wrap ga-2">
+          <span class="text-caption text-medium-emphasis">根拠（押すと、規程のPDFを開きます）</span>
+          <button v-for="(source, i) in sources" :key="i" type="button" class="source-chip" @click="openSource(source)">
+            <v-icon icon="ui:file" size="14" />
+            {{ source.article }}<template v-if="source.page">（p.{{ source.page }}）</template>
+          </button>
+        </div>
+
+        <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
       </v-card-text>
 
       <v-card-actions>
@@ -110,3 +109,33 @@ onBeforeUnmount(policyFile.release)
     />
   </v-dialog>
 </template>
+
+<style scoped>
+.note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #fec84b;
+  border-radius: 10px;
+  background: #fffaeb;
+  color: #7a2e0e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.note .v-icon {
+  margin-top: 2px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #344054;
+}
+
+.field-count {
+  align-self: flex-end;
+  font-size: 12px;
+  color: #98a2b3;
+}
+</style>

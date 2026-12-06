@@ -134,7 +134,7 @@ export const useChat = () => {
       const data = await post<AnswerResponse>('/chat/messages', {
         question,
         ...(sessionId.value === null ? {} : { session_id: sessionId.value }),
-      })
+      }, { mask: false }) // 回答を待つ間も、過去の会話を読めるように、マスクは出さない
       sessionId.value = data.session_id
       messages.value.push({
         key: `m-${data.message_id}`,

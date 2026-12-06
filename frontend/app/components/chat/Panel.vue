@@ -57,8 +57,22 @@ const openSource = (source: ChatSource) => {
   loadPdf()
 }
 
-// FAQを選んだとき。回答を取得して、会話に表示する（AIは呼ばない）
-const faqOpen = ref(false)
+// FAQのカードを開いたとき。表示回数を数えるため、詳細を1回取得する（結果は使わない）。
+// 開く前に非公開になっていた場合は、一覧を読み込み直す
+const viewFaq = async (faq: PublicFaq) => {
+  try {
+    await faqs.fetchDetail(faq.id)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) {
+      notification.show('このFAQは、公開が終了しました', 'error')
+      await faqs.load()
+    }
+  }
+}
+
+// 「よくある質問」のダイアログで選んだとき。回答を取得して、会話に表示する（AIは呼ばない）
+// 会話の途中のパネル。開くと会話が狭くなるため、普段は閉じておく
+const faqPanelOpen = ref(false)
 const faqBusy = ref(false)
 const selectFaq = async (faq: PublicFaq) => {
   if (faqBusy.value) return
@@ -66,7 +80,7 @@ const selectFaq = async (faq: PublicFaq) => {
   try {
     const detail = await faqs.fetchDetail(faq.id)
     showFaq(detail.question, detail.answer, detail.sources.map(({ article, page }) => ({ article, page })))
-    faqOpen.value = false
+    faqPanelOpen.value = false
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) {
       // 選ぶ前に、非公開になった
@@ -80,38 +94,45 @@ const selectFaq = async (faq: PublicFaq) => {
   }
 }
 
-const onStartNew = async () => {
+const newOpen = ref(false)
+const startNewConversation = async () => {
+  newOpen.value = false
   const failure = await startNew()
   if (failure) notification.show(failure, 'error')
 }
 </script>
 
 <template>
-  <div class="chat" :class="{ 'chat--empty': isEmpty }">
-    <div class="chat__header">
+  <div class="chat">
+    <div v-if="!isEmpty" class="chat__header">
       <div class="chat__header-inner">
-        <div class="text-h6">就業規則について質問する</div>
-        <div>
-          <v-btn
-            v-if="faqs.items.value.length"
-            variant="text"
-            prepend-icon="mdi-help-circle-outline"
-            :disabled="loading"
-            @click="faqOpen = true"
-          >
-            よくある質問
-          </v-btn>
-          <v-btn
-            variant="text"
-            prepend-icon="mdi-plus"
-            :disabled="messages.length === 0 || sending || loading"
-            @click="onStartNew"
-          >
-            新しい会話
-          </v-btn>
-        </div>
+        <h1 class="chat__title">就業規則について質問する</h1>
+        <v-btn
+          icon
+          size="36"
+          variant="outlined"
+          class="chat__action"
+          aria-label="新しい会話"
+          :disabled="messages.length === 0 || sending || loading"
+          @click="newOpen = true"
+        >
+          <v-icon icon="ui:chat-plus" size="18" />
+          <v-tooltip activator="parent" text="新しい会話" />
+        </v-btn>
       </div>
     </div>
+
+    <ChatFaqPanel
+      v-if="!isEmpty && !loading && (faqs.items.value.length || faqs.error.value)"
+      v-model="faqPanelOpen"
+      class="chat__faq"
+      :items="faqs.items.value"
+      :loading="faqs.loading.value"
+      :error="faqs.error.value"
+      :busy="faqBusy"
+      @select="selectFaq"
+      @retry="faqs.load"
+    />
 
     <div v-if="loading" class="d-flex justify-center pa-8">
       <v-progress-circular indeterminate />
@@ -135,16 +156,20 @@ const onStartNew = async () => {
     />
 
     <div v-else class="chat__empty">
-      <div class="text-center text-medium-emphasis pa-4">
-        就業規則の内容について、質問してください。<br>
-        回答は、登録されている就業規則に基づきます。
+      <div class="chat__intro">
+        <h1 class="chat__intro-title">就業規則について質問する</h1>
+        <p class="chat__intro-text">
+          回答は、登録されている就業規則に基づきます。<br>
+          <template v-if="faqs.items.value.length">下の「よくある質問」から選ぶか、質問を入力してください。</template>
+          <template v-else>質問を入力してください。</template>
+        </p>
       </div>
-      <ChatFaqList
+      <ChatFaqCards
         :items="faqs.items.value"
         :loading="faqs.loading.value"
         :error="faqs.error.value"
-        :busy="faqBusy"
-        @select="selectFaq"
+        @view="viewFaq"
+        @open-source="openSource"
         @retry="faqs.load"
       />
     </div>
@@ -164,14 +189,12 @@ const onStartNew = async () => {
       <ChatMessageInput v-model="question" :disabled :sending @send="send" />
     </div>
 
-    <ChatFaqDialog
-      v-model="faqOpen"
-      :items="faqs.items.value"
-      :loading="faqs.loading.value"
-      :error="faqs.error.value"
-      :busy="faqBusy"
-      @select="selectFaq"
-      @retry="faqs.load"
+    <CommonConfirmDialog
+      v-model="newOpen"
+      title="新しい会話を始めますか？"
+      text="今の会話は、この画面から見えなくなります。"
+      confirm-label="始める"
+      @confirm="startNewConversation"
     />
 
     <ChatSourceDialog
@@ -186,15 +209,11 @@ const onStartNew = async () => {
 </template>
 
 <style scoped>
-/* ヘッダー（64px）を除いた高さを使い、入力欄を画面の下に置く */
+/* ヘッダー（56px）を除いた高さを使い、入力欄を画面の下に置く */
 .chat {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 64px);
-}
-
-.chat--empty {
-  justify-content: center;
+  height: calc(100dvh - 56px);
 }
 
 .chat__header,
@@ -209,7 +228,15 @@ const onStartNew = async () => {
 
 .chat__header {
   flex: none;
-  padding-top: 8px;
+  padding-top: 20px;
+  padding-bottom: 14px;
+}
+
+.chat__faq {
+  flex: none;
+  width: calc(100% - 32px);
+  max-width: 728px;
+  margin: 0 auto 14px;
 }
 
 .chat__header-inner {
@@ -217,6 +244,18 @@ const onStartNew = async () => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.chat__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.chat__action {
+  border-color: #d0d5dd;
+  background: #fff;
+  color: #344054;
 }
 
 .chat__list {
@@ -224,9 +263,37 @@ const onStartNew = async () => {
   min-height: 0;
 }
 
+.chat__empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.chat__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat__intro-title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.chat__intro-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #667085;
+}
+
 .chat__input {
   flex: none;
-  padding-top: 8px;
-  padding-bottom: 16px;
+  padding-top: 16px;
+  padding-bottom: 24px;
 }
 </style>

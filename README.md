@@ -365,8 +365,8 @@ docker compose exec backend python manage.py import_users /samples/users.csv --o
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| GET | /api/v1/faqs | 公開中のFAQの一覧（並び順どおり、ページングなし）。`id` と `question` だけを返す |
-| GET | /api/v1/faqs/{id} | 公開中のFAQの `id`、`question`、`answer`、`sources`。呼ぶたびに、表示回数（`view_count`）が増える。下書き・要確認・存在しないIDは `404` |
+| GET | /api/v1/faqs | 公開中のFAQの一覧（並び順どおり、ページングなし）。`id`、`question`、`answer`、`sources` を返す。表示回数は増えない |
+| GET | /api/v1/faqs/{id} | 公開中のFAQ1件。一覧と同じ項目で、呼ぶたびに、表示回数（`view_count`）が増える（カードを開いたときに呼ぶ）。下書き・要確認・存在しないIDは `404` |
 
 - 状態、作成者、規程の情報など、内部の情報は返しません。
 
@@ -464,6 +464,7 @@ make typecheck-frontend  # 型チェック（vue-tsc）
 ```
 
 - 変更は、PR 作成時に GitHub Actions（`backend.yml` / `frontend.yml`）で、同じ内容が自動で検査されます。
+- 画面の見た目の基準（色、文字、余白、部品、決定の理由）は、[`frontend/DESIGN.md`](frontend/DESIGN.md) にまとめています。
 - フロントの依存パッケージ（`package.json`）を変更したときは、`docker compose up -d --build -V` で起動し直してください。`node_modules` はコンテナ内の保存領域に残るため、`-V` を付けないと古いまま使われます。
 
 ### ログの確認

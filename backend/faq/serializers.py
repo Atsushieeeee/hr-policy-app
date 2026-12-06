@@ -70,11 +70,11 @@ class FAQUpdateSerializer(serializers.Serializer):
 
 
 class PublicFAQListSerializer(serializers.ModelSerializer):
-    """社員に出す、FAQの一覧。回答は含めない。"""
+    """社員に出す、FAQの一覧。カードで回答の冒頭を見せるため、回答と根拠も含める。"""
 
     class Meta:
         model = FAQ
-        fields = ["id", "question"]
+        fields = ["id", "question", "answer", "sources"]
         read_only_fields = fields
 
 

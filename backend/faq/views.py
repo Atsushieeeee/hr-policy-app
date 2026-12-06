@@ -121,7 +121,7 @@ class FAQPublishReviewedView(AdminAPIView):
 
 
 class PublicFAQListView(APIView):
-    """公開中のFAQの一覧（質問だけ、並び順どおり）。ログイン済みなら、管理者権限の有無に関わらず使える。"""
+    """公開中のFAQの一覧（質問・回答・根拠。並び順どおり）。表示回数は増やさない。ログイン済みなら、管理者権限の有無に関わらず使える。"""
 
     permission_classes = [IsAuthenticated]
 

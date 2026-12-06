@@ -44,14 +44,21 @@ const onRevoke = async () => {
 </script>
 
 <template>
-  <v-container max-width="960">
-    <div class="d-flex align-center mb-4">
-      <h1 class="text-h6">管理者一覧</h1>
-      <v-spacer />
-      <v-btn color="primary" prepend-icon="mdi-account-plus" to="/admin/create">管理者を追加</v-btn>
+  <div class="admin-page">
+    <div class="d-flex align-center ga-2 flex-wrap">
+      <h1 class="mr-auto">管理者一覧</h1>
+      <span v-if="onlyOne" class="text-body-2 text-medium-emphasis mr-2">管理者が1人のため、権限を外せません。</span>
+      <span v-else-if="selected.length" class="text-body-2 text-medium-emphasis mr-2">{{ selected.length }}人を選択中</span>
+      <v-btn class="page-action" color="error" variant="outlined" :disabled="!canRevoke" @click="confirming = true">
+        権限を外す
+      </v-btn>
+      <v-btn class="page-action" color="primary" variant="flat" to="/admin/create">
+        <v-icon icon="ui:plus" size="16" start />
+        管理者を追加
+      </v-btn>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
+    <v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
 
     <v-card>
       <AdminUserTable
@@ -66,30 +73,17 @@ const onRevoke = async () => {
         @update:page="page = $event"
         @update:items-per-page="itemsPerPage = $event"
       />
-      <v-card-actions class="px-4 pb-4">
-        <span v-if="onlyOne" class="text-medium-emphasis">管理者が1人のため、権限を外せません。</span>
-        <span v-else-if="selected.length" class="text-medium-emphasis">{{ selected.length }}人を選択中</span>
-        <v-spacer />
-        <v-btn color="error" variant="flat" :disabled="!canRevoke" @click="confirming = true">
-          管理者権限を外す
-        </v-btn>
-      </v-card-actions>
     </v-card>
 
-    <v-dialog v-model="confirming" max-width="440">
-      <v-card title="管理者権限を外しますか？">
-        <v-card-text>
-          次の{{ selected.length }}人から、管理者権限を外します。
-          <ul class="mt-2 ml-4">
-            <li v-for="name in selectedNames" :key="name">{{ name }}</li>
-          </ul>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn :disabled="revoking" @click="confirming = false">キャンセル</v-btn>
-          <v-btn color="error" variant="flat" :loading="revoking" @click="onRevoke">外す</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-  </v-container>
+    <CommonConfirmDialog
+      v-model="confirming"
+      title="管理者権限を外しますか？"
+      :targets="selectedNames"
+      :text="`${selected.length}人から、管理者権限を外します。`"
+      confirm-label="外す"
+      confirm-color="error"
+      :loading="revoking"
+      @confirm="onRevoke"
+    />
+  </div>
 </template>
