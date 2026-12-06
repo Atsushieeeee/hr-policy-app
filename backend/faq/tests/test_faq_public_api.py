@@ -50,14 +50,14 @@ class TestAuth:
 
 
 class TestList:
-    def test_only_published_in_order_with_question_only(self, employee, author):
+    def test_only_published_in_order_with_public_fields_only(self, employee, author):
         make_faq(author, "二番目", sort_order=2)
         make_faq(author, "一番目", sort_order=1)
         make_faq(author, "下書き", status=FAQ.Status.DRAFT)
         make_faq(author, "要確認", status=FAQ.Status.NEEDS_REVIEW)
         data = employee.get(URL).json()
         assert [f["question"] for f in data] == ["一番目", "二番目"]
-        assert set(data[0]) == {"id", "question"}
+        assert set(data[0]) == {"id", "question", "answer", "sources"}
 
     def test_empty(self, employee):
         assert employee.get(URL).json() == []

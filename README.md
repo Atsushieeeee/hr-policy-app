@@ -365,8 +365,8 @@ docker compose exec backend python manage.py import_users /samples/users.csv --o
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| GET | /api/v1/faqs | 公開中のFAQの一覧（並び順どおり、ページングなし）。`id` と `question` だけを返す |
-| GET | /api/v1/faqs/{id} | 公開中のFAQの `id`、`question`、`answer`、`sources`。呼ぶたびに、表示回数（`view_count`）が増える。下書き・要確認・存在しないIDは `404` |
+| GET | /api/v1/faqs | 公開中のFAQの一覧（並び順どおり、ページングなし）。`id`、`question`、`answer`、`sources` を返す。表示回数は増えない |
+| GET | /api/v1/faqs/{id} | 公開中のFAQ1件。一覧と同じ項目で、呼ぶたびに、表示回数（`view_count`）が増える（カードを開いたときに呼ぶ）。下書き・要確認・存在しないIDは `404` |
 
 - 状態、作成者、規程の情報など、内部の情報は返しません。
 
