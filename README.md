@@ -464,6 +464,7 @@ make typecheck-frontend  # 型チェック（vue-tsc）
 ```
 
 - 変更は、PR 作成時に GitHub Actions（`backend.yml` / `frontend.yml`）で、同じ内容が自動で検査されます。
+- 画面の見た目の基準（色、文字、余白、部品、決定の理由）は、[`frontend/DESIGN.md`](frontend/DESIGN.md) にまとめています。
 - フロントの依存パッケージ（`package.json`）を変更したときは、`docker compose up -d --build -V` で起動し直してください。`node_modules` はコンテナ内の保存領域に残るため、`-V` を付けないと古いまま使われます。
 
 ### ログの確認
