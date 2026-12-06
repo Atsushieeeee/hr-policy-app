@@ -4,5 +4,6 @@
       <NuxtPage />
     </NuxtLayout>
     <CommonSnackbar />
+    <CommonBusyMask />
   </v-app>
 </template>

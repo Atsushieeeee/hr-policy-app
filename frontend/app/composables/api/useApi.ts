@@ -24,6 +24,8 @@ type RequestOptions = RequestInit & {
   skipAuth?: boolean
   /** 'blob' にすると、成功時の応答をファイル（PDFなど）として受け取る。既定は JSON */
   responseType?: 'json' | 'blob'
+  /** 実行中、画面全体にマスクを出す。既定は、書き込み（GET以外）だけ出す。認証系（skipAuth）は出さない */
+  mask?: boolean
 }
 
 type RawResult = { response: Response; body: unknown }
@@ -68,6 +70,7 @@ export const refreshAccessToken = (): Promise<boolean> => {
 // API呼び出しの共通処理。トークンの付与、401時の更新、タイムアウト、エラーの正規化をここに集約する。
 export const useApi = () => {
   const auth = useAuthStore()
+  const busy = useBusyStore()
   const router = useRouter()
 
   const run = async (path: string, init: RequestOptions, token: string | null): Promise<RawResult> => {
@@ -106,13 +109,16 @@ export const useApi = () => {
   }
 
   const request = async <T>(path: string, init: RequestOptions = {}): Promise<T> => {
+    const { mask, ...options } = init
+    const masked = mask ?? (options.method !== undefined && options.method !== 'GET' && !options.skipAuth)
+    if (masked) busy.begin()
     try {
-      let result = await run(path, init, auth.accessToken)
+      let result = await run(path, options, auth.accessToken)
 
       // アクセストークンの期限切れ: 更新して、1回だけやり直す
-      if (result.response.status === 401 && !init.skipAuth && auth.accessToken) {
+      if (result.response.status === 401 && !options.skipAuth && auth.accessToken) {
         if (await refreshAccessToken()) {
-          result = await run(path, init, auth.accessToken)
+          result = await run(path, options, auth.accessToken)
         } else {
           await handleSessionExpired()
           throw new ApiError('ログインの有効期限が切れました', 401, 'SESSION_EXPIRED')
@@ -129,6 +135,8 @@ export const useApi = () => {
         throw new ApiError('サーバーからの応答がありません（タイムアウト）', null)
       }
       throw new ApiError('サーバーに接続できません', null)
+    } finally {
+      if (masked) busy.end()
     }
   }
 

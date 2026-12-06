@@ -12,7 +12,19 @@ export default defineNuxtConfig({
   // composables/api 配下は、リソースごとのサブディレクトリも自動インポートの対象にする
   imports: { dirs: ['composables/api/**'] },
 
-  css: ['@mdi/font/css/materialdesignicons.css', 'vuetify/styles'],
+  css: ['@mdi/font/css/materialdesignicons.css', 'vuetify/styles', '~/assets/css/main.css'],
+  app: {
+    head: {
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap',
+        },
+      ],
+    },
+  },
   build: { transpile: ['vuetify'] },
   vite: {
     vue: { template: { transformAssetUrls } },
